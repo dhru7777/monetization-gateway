@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MapleLabsBot — buyer</title>
+    <style>
+      :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, sans-serif; }
+      body { margin: 0; background: #111; color: #eee; }
+      main { max-width: 720px; margin: 0 auto; padding: 24px; }
+      h1 { font-size: 1.2rem; font-weight: 600; }
+      p.lede { color: #aaa; }
+      button { background: #2a2a2a; color: #fff; border: 1px solid #444; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+      li { margin: 8px 0; }
+      article { border: 1px solid #333; border-radius: 12px; padding: 16px; margin-top: 16px; background: #1a1a1a; }
+      .price { font-size: 1.4rem; }
+      .band { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #333; }
+      .band.human { background: #143d1c; }
+      .band.ai { background: #3d1414; }
+      pre { white-space: pre-wrap; background: #0d0d0d; padding: 12px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>MapleLabsBot buyer</h1>
+      <p class="lede">Pick an article. The seller gate returns HTTP 402 with a Pangram score and a price for that page only.</p>
+      <ul id="list"></ul>
+      <article id="card" hidden></article>
+    </main>
+    <script>
+      const GATE = new URLSearchParams(location.search).get("gate") || "http://127.0.0.1:8787";
+
+      async function load() {
+        const res = await fetch(GATE + "/articles");
+        const data = await res.json();
+        const list = document.getElementById("list");
+        for (const a of data.articles) {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.textContent = a.title;
+          btn.onclick = () => quote(a.id);
+          li.appendChild(btn);
+          list.appendChild(li);
+        }
+      }
+
+      async function quote(id) {
+        const res = await fetch(GATE + "/quote/" + encodeURIComponent(id));
+        const q = await res.json();
+        const card = document.getElementById("card");
+        card.hidden = false;
+        const r = q.buyerReport || {};
+        card.innerHTML = `
+          <div class="band ${q.band || ""}">${q.pangram?.prediction_short ?? ""} · ${q.band ?? ""}</div>
+          <p class="price">${r.priceLine || ("$" + q.priceUsdc + " USDC")}</p>
+          <p><strong>${r.headline || ""}</strong></p>
+          <p>${r.justification || ""}</p>
+          <pre>${(r.highlights || []).join("\n")}</pre>
+        `;
+      }
+
+      load().catch((err) => {
+        document.getElementById("list").textContent = "Start the gate first: npm run gate — " + err.message;
+      });
+    </script>
+  </body>
+</html>

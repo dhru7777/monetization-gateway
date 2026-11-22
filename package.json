@@ -1,0 +1,15 @@
+{
+  "name": "monetization-gateway",
+  "private": true,
+  "type": "module",
+  "description": "Monetization Gateway — NONSLOP Hackathon. Charge AI buyers per article from a Pangram human/AI score.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "gate": "node apps/gate/server.mjs",
+    "buyer": "node apps/buyer/server.mjs",
+    "demo": "node apps/demo.mjs"
+  }
+}
