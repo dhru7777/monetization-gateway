@@ -1,0 +1,4 @@
+.env
+.env.local
+data/usdc-history.json
+data/pangram-catalog.json

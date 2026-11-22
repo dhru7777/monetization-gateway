@@ -29,6 +29,7 @@ AgentGate gives owners a third option: **charge them**.
 
 - **Charge agents, not people.** The gate only prices clients that identify as agents. People keep reading for free and pass a small proof-of-work check instead.
 - **Pay per page, in USDC on Base.** An unpaid agent gets HTTP 402 with a price and a pay-to address. Cent-level prices work because Base fees are a fraction of a cent.
+- **Price the writing, not the URL.** Pangram scores each post. A page that looks human costs more. A page that looks like AI costs less. The same amount is the superscript on the blog link, the blinking step in the payment path, and the amount MapleLabsBot is asked to approve.
 - **Tie identity, price, payment and receipt together.** Agents are looked up in the ERC-8004 identity registry, so a registered agent can be priced differently from an anonymous one.
 - **Know who the agent is.** Agents have an ERC-8004 identity in the public registry on Base. [8004scan](https://testnet.8004scan.io) shows each agent's profile and the feedback sites have left about it.
 - **Show the owner everything.** The dashboard lists agents that stop at the 402, agents that ignore it, and agents that pay, with a BaseScan link for every transfer.
@@ -42,8 +43,11 @@ The loop in one picture: a request becomes a paid read only after the gate has p
 flowchart LR
   Person[Person] -->|proof of work| Gate
   Agent[AI agent] -->|GET page| Gate[AgentGate edge gate]
+  Gate -->|page text| Pangram[Pangram score]
+  Pangram -->|more human, higher price| Price[USDC price]
   Gate -->|human| Free[Page, free]
-  Gate -->|agent, no payment| P402[HTTP 402 plus price and pay-to]
+  Price -->|agent, no payment| P402[HTTP 402 plus that price and pay-to]
+  P402 -->|same amount, with AI and human percentages| Agent
   P402 --> Wallet[Agent buyer wallet]
   Wallet -->|USDC transfer| Base[(Base)]
   Gate -->|looks up agent| Reg[ERC-8004 registry on Base]
@@ -66,8 +70,9 @@ sequenceDiagram
   A->>G: GET /robots.txt, /llms.txt, /sitemap.xml
   G-->>A: 200
   A->>G: GET /post
-  G-->>A: 402, price and pay-to address
-  A->>P: Ask to approve the USDC price
+  G->>G: Pangram score, then a USDC price
+  G-->>A: 402, that price, AI and human percentages, and why
+  A->>P: Ask to approve the same USDC price shown on the blog link
   P-->>A: Approve
   A->>B: USDC transfer, buyer wallet to seller
   A->>B: Read the receipt for the transaction
@@ -152,10 +157,11 @@ See `apps/maplelabs-bot/README.md` for modes, brains and the payment caps.
 
 ## How a paid read works
 
-1. An agent requests a gated post and gets HTTP 402 with the price and the pay-to address.
-2. After a person clicks Approve, the buyer wallet sends USDC to the seller on Base. Each click is capped at 1 USDC and the recipient is always the seller.
-3. The bot confirms the transaction receipt on Base and offers the paid bundle.
-4. The dashboard shows the agent, the amount and a BaseScan link.
+1. Pangram scores the post. The blog list shows that price as a superscript on the link, with AI and human percentages and a reason on `(i)`.
+2. An agent requests the post and gets HTTP 402 for that same amount, plus the percentages and the reason. The payment path blinks the amount so it is the one on the link.
+3. After a person clicks Approve, the buyer wallet sends USDC to the seller on Base. Each click is capped at 1 USDC and the recipient is always the seller.
+4. The bot confirms the transaction receipt on Base and offers the paid bundle.
+5. The dashboard shows the agent, the amount and a BaseScan link.
 
 ## Pre-existing work
 
