@@ -1,0 +1,26 @@
+[build]
+  base = "apps/dashboard"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Default functions directory is apps/dashboard/netlify/functions once base is set.
+
+[[redirects]]
+  from = "/api/base-account"
+  to = "/.netlify/functions/base-account"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/erc8004-feedback"
+  to = "/.netlify/functions/erc8004-feedback"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
